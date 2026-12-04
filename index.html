@@ -1248,4 +1248,218 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 })();
 
 </script>
+
+<style>
+#vx-account-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vx-btn{border:1px solid #7040a8;background:#1b1030;color:#f4eaff;border-radius:11px;padding:9px 12px;font-weight:700;cursor:pointer}
+.vx-btn.primary{background:linear-gradient(90deg,#9333ea,#0891b2);border:0;color:white}
+.vx-btn:disabled{opacity:.5;cursor:wait}
+.vx-modal{border:1px solid #53317e;border-radius:18px;background:#10091d;color:#f4eaff;padding:20px;width:min(620px,calc(100vw - 24px));max-height:88vh;overflow:auto;box-shadow:0 20px 80px #000b}
+.vx-modal::backdrop{background:#05020bd9;backdrop-filter:blur(5px)}
+.vx-modal h2{margin:0 0 14px}.vx-field{display:grid;gap:6px;margin:12px 0}.vx-field label{color:#cbb9e8;font-size:14px}
+.vx-field input,.vx-field textarea,.vx-field select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid #392456;background:#080511;color:#fff;font:inherit}
+.vx-field textarea{min-height:110px;resize:vertical}.vx-field textarea.vx-code{min-height:260px;font:13px/1.5 ui-monospace,monospace}
+.vx-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:16px}
+.vx-muted{color:#a99bbd;font-size:13px;line-height:1.45}.vx-list{display:grid;gap:10px;margin-top:14px}
+.vx-item{border:1px solid #35204e;background:#160e25;border-radius:13px;padding:12px}
+.vx-item-head{display:flex;align-items:center;gap:10px}.vx-emoji{font-size:28px}.vx-status{font-size:12px;border-radius:99px;padding:4px 8px;background:#35204e;margin-left:auto}
+.vx-status.approved{background:#124c3a}.vx-status.rejected{background:#62253a}.vx-status.pending{background:#5a4315}
+.vx-admin-note{width:100%;min-height:55px;background:#090512;color:white;border:1px solid #392456;border-radius:9px;padding:8px;margin-top:8px}
+#vx-game-frame{width:100%;min-height:65vh;height:70vh;border:1px solid var(--line);border-radius:14px;background:white}
+@media(max-width:600px){#vx-account-tools{width:100%;justify-content:space-between}.vx-btn{padding:8px 10px;font-size:13px}}
+</style>
+<div id="vx-account-tools">
+  <button id="vx-auth-open" class="vx-btn">Войти</button>
+  <span id="vx-user-label" hidden></span>
+  <button id="vx-add-open" class="vx-btn primary">＋ Добавить игру</button>
+  <button id="vx-my-open" class="vx-btn" hidden>Мои игры</button>
+  <button id="vx-admin-open" class="vx-btn" hidden>Модерация</button>
+</div>
+<dialog id="vx-auth-dialog" class="vx-modal">
+  <h2>Вход в VORTEX</h2>
+  <p class="vx-muted">Войди под уже существующим аккаунтом VORTEX. Используется тот же пароль, что и раньше.</p>
+  <form id="vx-auth-form">
+    <div class="vx-field"><label for="vx-nick">Никнейм</label><input id="vx-nick" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required></div>
+    <div class="vx-field"><label for="vx-password">Пароль</label><input id="vx-password" type="password" autocomplete="current-password" required></div>
+    <p id="vx-auth-error" class="vx-muted" role="status"></p>
+    <div class="vx-actions"><button type="button" class="vx-btn" data-close="vx-auth-dialog">Отмена</button><button class="vx-btn primary" type="submit">Войти</button></div>
+  </form>
+</dialog>
+<dialog id="vx-submit-dialog" class="vx-modal">
+  <h2 id="vx-submit-title">Добавить игру · 1 из 2</h2>
+  <form id="vx-details-form">
+    <div class="vx-field"><label for="vx-game-title">Название</label><input id="vx-game-title" maxlength="50" minlength="2" required placeholder="Например, Космический кликер"></div>
+    <div class="vx-field"><label for="vx-game-desc">Описание</label><textarea id="vx-game-desc" maxlength="300" minlength="5" required placeholder="Коротко расскажи, что нужно делать"></textarea></div>
+    <div class="vx-field"><label for="vx-game-category">Категория</label><input id="vx-game-category" maxlength="40" minlength="2" required placeholder="Аркады, головоломки..."></div>
+    <div class="vx-field"><label for="vx-game-emoji">Эмодзи-аватар игры</label><input id="vx-game-emoji" maxlength="8" required value="🎮" placeholder="🎮"></div>
+    <p class="vx-muted">Только эмодзи — загрузки фотографий и картинок нет. После этого появится отдельное поле для HTML-кода.</p>
+    <div class="vx-actions"><button type="button" class="vx-btn" data-close="vx-submit-dialog">Отмена</button><button class="vx-btn primary" type="submit">Далее →</button></div>
+  </form>
+  <form id="vx-code-form" hidden>
+    <div class="vx-field"><label for="vx-game-code">HTML-код игры</label><textarea id="vx-game-code" class="vx-code" maxlength="150000" required placeholder="Вставь сюда полный HTML-код игры"></textarea></div>
+    <p class="vx-muted">Код запускается в отдельном изолированном окне. Он не получает доступ к аккаунту, профилю или сайту VORTEX. Внешние сетевые запросы и загрузка внешних ресурсов заблокированы.</p>
+    <div class="vx-actions"><button type="button" id="vx-code-back" class="vx-btn">← Назад</button><button type="submit" id="vx-submit-button" class="vx-btn primary">Отправить на проверку</button></div>
+  </form>
+</dialog>
+<dialog id="vx-list-dialog" class="vx-modal">
+  <h2 id="vx-list-title">Мои игры</h2><p id="vx-list-info" class="vx-muted"></p><div id="vx-list" class="vx-list"></div>
+  <div class="vx-actions"><button class="vx-btn" data-close="vx-list-dialog">Закрыть</button></div>
+</dialog>
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+const VX_URL='https://yeoldvprqvvogetdfnzc.supabase.co';
+const VX_KEY='sb_publishable_RYmKtbHOSw3G8I0_vmA96w_Swv0L_VV';
+const vx=createClient(VX_URL,VX_KEY);
+let vxUser=null, vxProfile=null, vxApproved=[], vxMine=[], vxCustomMap=new Map();
+const vx$=id=>document.getElementById(id);
+const vxOpen=id=>vx$(id).showModal();
+const vxClose=id=>vx$(id).close();
+const vxToast=message=>{let n=vx$('vx-toast');if(!n){n=document.createElement('div');n.id='vx-toast';n.style.cssText='position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);background:#24133b;border:1px solid #7040a8;color:white;padding:12px 16px;border-radius:12px;max-width:90vw;text-align:center';document.body.appendChild(n)}n.textContent=message;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>n.hidden=true,3500)};
+function vxEscText(node,value){node.textContent=value??''}
+document.querySelector('.top').appendChild(vx$('vx-account-tools'));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>vxClose(b.dataset.close)));
+vx$('vx-auth-open').onclick=()=>{vx$('vx-auth-error').textContent='';vxOpen('vx-auth-dialog')};
+vx$('vx-add-open').onclick=()=>{if(!vxUser){vxOpen('vx-auth-dialog');return}vx$('vx-details-form').hidden=false;vx$('vx-code-form').hidden=true;vx$('vx-submit-title').textContent='Добавить игру · 1 из 2';vx$('vx-details-form').reset();vx$('vx-game-emoji').value='🎮';vxOpen('vx-submit-dialog')};
+vx$('vx-my-open').onclick=()=>vxShowMine();
+vx$('vx-admin-open').onclick=()=>vxShowAdmin();
+vx$('vx-auth-form').addEventListener('submit',async e=>{
+ e.preventDefault();const b=e.submitter;b.disabled=true;vx$('vx-auth-error').textContent='Входим…';
+ const nick=vx$('vx-nick').value.trim().toLowerCase(),password=vx$('vx-password').value;
+ try{
+  const {data,error}=await vx.auth.signInWithPassword({email:nick+'@vortex-game.app',password});
+  if(error)throw error;
+  await vxLoadAccount(data.user);vxClose('vx-auth-dialog');vxToast('Вход выполнен');
+ }catch(err){vx$('vx-auth-error').textContent='Не удалось войти. Проверь никнейм и пароль.'}
+ finally{b.disabled=false}
+});
+async function vxLoadAccount(user){
+ vxUser=user;
+ const {data,error}=await vx.from('profiles').select('nick,is_admin').eq('id',user.id).single();
+ if(error)throw error;vxProfile=data;
+ vx$('vx-auth-open').hidden=true;vx$('vx-user-label').hidden=false;vx$('vx-user-label').textContent='👤 '+data.nick;
+ vx$('vx-my-open').hidden=false;vx$('vx-admin-open').hidden=!data.is_admin;
+ await vxRefreshGames();
+}
+async function vxLogout(){
+ await vx.auth.signOut();vxUser=null;vxProfile=null;vxMine=[];vx$('vx-auth-open').hidden=false;vx$('vx-user-label').hidden=true;vx$('vx-my-open').hidden=true;vx$('vx-admin-open').hidden=true;await vxRefreshGames();
+}
+async function vxRefreshGames(){
+ const {data,error}=await vx.from('user_game_submissions').select('id,user_id,title,description,category,emoji,html_code,status,review_note,created_at').eq('status','approved').order('created_at',{ascending:false});
+ if(error){console.warn('VORTEX public games:',error.message);vxApproved=[]}else vxApproved=data||[];
+ vxCustomMap=new Map(vxApproved.map(g=>[g.id,g]));
+ if(vxUser){
+  const {data:mine,error:mineError}=await vx.from('user_game_submissions').select('*').eq('user_id',vxUser.id).order('created_at',{ascending:false});
+  vxMine=mineError?[]:(mine||[]);
+ }
+ if(typeof window.renderChips==='function')window.renderChips();
+ if(typeof window.renderGrid==='function')window.renderGrid();
+}
+function vxAddGameCard(g,privateGame=false){
+ const card=document.createElement('a');card.className='card';card.href='#user-'+g.id;
+ const em=document.createElement('div');em.className='emo';em.textContent=g.emoji;
+ const title=document.createElement('b');title.textContent=g.title;
+ const desc=document.createElement('small');desc.textContent=g.description;
+ card.append(em,title,desc);
+ if(privateGame){const status=document.createElement('small');status.textContent='Статус: '+({pending:'На проверке',rejected:'Отклонена',approved:'Опубликована'}[g.status]||g.status);card.appendChild(status)}
+ card.onclick=e=>{e.preventDefault();window.vxOpenGame(g.id,g)};
+ return card;
+}
+const vxBaseRenderGrid=window.renderGrid;
+window.renderGrid=function(){
+ vxBaseRenderGrid();
+ const grid=document.getElementById('grid'),q=(document.getElementById('search').value||'').trim().toLowerCase();
+ vxApproved.filter(g=>(window.cat==='Все'||g.category===window.cat)&&(!q||g.title.toLowerCase().includes(q)||g.description.toLowerCase().includes(q)))
+ .forEach(g=>grid.appendChild(vxAddGameCard(g)));
+};
+const vxBaseRenderChips=window.renderChips;
+window.renderChips=function(){
+ vxBaseRenderChips();
+ const box=document.getElementById('chips'),existing=new Set([...box.children].map(x=>x.textContent));
+ [...new Set(vxApproved.map(g=>g.category))].forEach(c=>{if(existing.has(c))return;const b=document.createElement('button');b.className='chip'+(window.cat===c?' on':'');b.textContent=c;b.onclick=()=>{window.cat=c;window.renderChips();window.renderGrid()};box.appendChild(b)});
+};
+window.vxOpenGame=(id,g)=>{
+ history.replaceState(null,'','#user-'+id);
+ if(window.cleanup){try{window.cleanup()}catch{}window.cleanup=null}
+ document.getElementById('home').hidden=true;document.getElementById('play').hidden=false;
+ document.getElementById('ptitle').textContent=g.emoji+' '+g.title;
+ const stage=document.getElementById('stage');stage.innerHTML='';
+ const frame=document.createElement('iframe');frame.id='vx-game-frame';frame.title=g.title;frame.setAttribute('sandbox','allow-scripts');frame.setAttribute('referrerpolicy','no-referrer');
+ frame.srcdoc='<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:; connect-src \'none\'; form-action \'none\'; base-uri \'none\'; object-src \'none\'; frame-src \'none\'">'+g.html_code;
+ stage.appendChild(frame);
+};
+const vxOriginalShow=window.show;
+window.show=function(id){
+ if(typeof id==='string'&&id.startsWith('user-')){
+  const game=vxCustomMap.get(id.slice(5))||vxMine.find(g=>g.id===id.slice(5));
+  if(game){window.vxOpenGame(game.id,game);return}
+ }
+ vxOriginalShow(id);
+};
+const vxOriginalOpenGame=window.openGame;
+window.openGame=function(id){
+ if(typeof id==='string'&&id.startsWith('user-')){
+  const g=vxCustomMap.get(id.slice(5))||vxMine.find(x=>x.id===id.slice(5));if(g){window.vxOpenGame(g.id,g);return}
+ }
+ vxOriginalOpenGame(id);
+};
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h.startsWith('user-')){const g=vxCustomMap.get(h.slice(5))||vxMine.find(x=>x.id===h.slice(5));if(g)window.vxOpenGame(g.id,g)}});
+vx$('vx-details-form').addEventListener('submit',e=>{
+ e.preventDefault();vx$('vx-details-form').hidden=true;vx$('vx-code-form').hidden=false;vx$('vx-submit-title').textContent='Добавить игру · 2 из 2';
+});
+vx$('vx-code-back').onclick=()=>{vx$('vx-code-form').hidden=true;vx$('vx-details-form').hidden=false;vx$('vx-submit-title').textContent='Добавить игру · 1 из 2'};
+vx$('vx-code-form').addEventListener('submit',async e=>{
+ e.preventDefault();const b=vx$('vx-submit-button'),code=vx$('vx-game-code').value.trim();if(code.length<20){vxToast('Добавь полный HTML-код игры');return}
+ b.disabled=true;b.textContent='Отправляем…';
+ try{
+  const {error}=await vx.from('user_game_submissions').insert({user_id:vxUser.id,title:vx$('vx-game-title').value.trim(),description:vx$('vx-game-desc').value.trim(),category:vx$('vx-game-category').value.trim(),emoji:vx$('vx-game-emoji').value.trim()||'🎮',html_code:code,status:'pending'});
+  if(error)throw error;vxClose('vx-submit-dialog');vx$('vx-game-code').value='';await vxRefreshGames();vxToast('Игра отправлена на модерацию!');
+ }catch(err){vxToast('Не удалось отправить игру: '+(err.message||'ошибка'))}
+ finally{b.disabled=false;b.textContent='Отправить на проверку'}
+});
+function vxBuildSubmissionItem(g,admin=false){
+ const box=document.createElement('div');box.className='vx-item';
+ const head=document.createElement('div');head.className='vx-item-head';
+ const em=document.createElement('span');em.className='vx-emoji';em.textContent=g.emoji;
+ const info=document.createElement('div');info.style.flex='1';
+ const title=document.createElement('b');title.textContent=g.title;
+ const meta=document.createElement('div');meta.className='vx-muted';meta.textContent=g.category+' · '+new Date(g.created_at).toLocaleString('ru-RU');
+ info.append(title,meta);
+ const status=document.createElement('span');status.className='vx-status '+g.status;status.textContent=({pending:'На проверке',approved:'Одобрена',rejected:'Отклонена'}[g.status]||g.status);
+ head.append(em,info,status);box.append(head);
+ const desc=document.createElement('p');desc.className='vx-muted';desc.style.marginTop='8px';desc.textContent=g.description;box.append(desc);
+ if(g.review_note){const note=document.createElement('p');note.className='vx-muted';note.textContent='Комментарий модератора: '+g.review_note;box.append(note)}
+ const actions=document.createElement('div');actions.className='vx-actions';
+ const play=document.createElement('button');play.className='vx-btn';play.textContent='▶ Играть';play.onclick=()=>{vxClose('vx-list-dialog');window.vxOpenGame(g.id,g)};actions.append(play);
+ if(admin&&g.status==='pending'){
+  const note=document.createElement('textarea');note.className='vx-admin-note';note.placeholder='Комментарий автору (необязательно)';box.append(note);
+  const reject=document.createElement('button');reject.className='vx-btn';reject.textContent='Отклонить';reject.onclick=()=>vxReview(g.id,'rejected',note.value);
+  const approve=document.createElement('button');approve.className='vx-btn primary';approve.textContent='Одобрить';approve.onclick=()=>vxReview(g.id,'approved',note.value);
+  actions.append(reject,approve);
+ }
+ box.append(actions);return box;
+}
+function vxShowMine(){
+ vx$('vx-list-title').textContent='Мои игры';vx$('vx-list-info').textContent='Здесь видны опубликованные, ожидающие проверки и отклонённые игры. Играть в них можешь ты.';
+ const list=vx$('vx-list');list.innerHTML='';vxMine.forEach(g=>list.appendChild(vxBuildSubmissionItem(g)));
+ if(!vxMine.length)list.textContent='Ты пока не отправлял игры.';vxOpen('vx-list-dialog');
+}
+async function vxShowAdmin(){
+ if(!vxProfile?.is_admin)return;
+ const {data,error}=await vx.from('user_game_submissions').select('*').eq('status','pending').order('created_at',{ascending:true});
+ if(error){vxToast('Не удалось загрузить заявки');return}
+ vx$('vx-list-title').textContent='Модерация игр';vx$('vx-list-info').textContent='Проверяй HTML перед публикацией. До одобрения игру видят только автор и администраторы.';
+ const list=vx$('vx-list');list.innerHTML='';(data||[]).forEach(g=>list.appendChild(vxBuildSubmissionItem(g,true)));
+ if(!data?.length)list.textContent='Новых заявок нет.';vxOpen('vx-list-dialog');
+}
+async function vxReview(id,status,note){
+ const {error}=await vx.from('user_game_submissions').update({status,review_note:note.trim()}).eq('id',id);
+ if(error){vxToast('Не удалось сохранить решение');return}
+ vxToast(status==='approved'?'Игра опубликована':'Игра отклонена');await vxRefreshGames();await vxShowAdmin();
+}
+const {data:{session}}=await vx.auth.getSession();
+if(session?.user){try{await vxLoadAccount(session.user)}catch(err){console.warn('VORTEX profile unavailable',err.message)}}
+else await vxRefreshGames();
+vx.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')vxLogout();});
+</script>
+
 </body></html>
