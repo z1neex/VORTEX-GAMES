@@ -1383,7 +1383,7 @@ const vxBaseRenderChips=window.renderChips;
 window.renderChips=function(){
  vxBaseRenderChips();
  const box=document.getElementById('chips'),existing=new Set([...box.children].map(x=>x.textContent));
- [...new Set(vxApproved.map(g=>g.category))].forEach(c=>{if(existing.has(c))return;const b=document.createElement('button');b.className='chip'+(window.cat===c?' on':'');b.textContent=c;b.onclick=()=>{window.vxSetCategory(c)};box.appendChild(b)});
+ [...new Set(vxApproved.map(g=>g.category))].forEach(c=>{if(existing.has(c))return;const b=document.createElement('button');b.className='chip'+(window.vxGetCategory()===c?' on':'');b.textContent=c;b.onclick=()=>{window.vxSetCategory(c)};box.appendChild(b)});
 };
 window.vxOpenGame=(id,g)=>{
  history.replaceState(null,'','#user-'+id);
