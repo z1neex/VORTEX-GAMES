@@ -1318,7 +1318,7 @@ const VX_KEY='sb_publishable_RYmKtbHOSw3G8I0_vmA96w_Swv0L_VV';
 const vx=createClient(VX_URL,VX_KEY);
 let vxUser=null, vxProfile=null, vxApproved=[], vxMine=[], vxCustomMap=new Map();
 const vx$=id=>document.getElementById(id);
-const vxOpen=id=>vx$(id).showModal();
+const vxOpen=id=>{if(!vx$(id).open)vx$(id).showModal()};
 const vxClose=id=>vx$(id).close();
 const vxToast=message=>{let n=vx$('vx-toast');if(!n){n=document.createElement('div');n.id='vx-toast';n.style.cssText='position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);background:#24133b;border:1px solid #7040a8;color:white;padding:12px 16px;border-radius:12px;max-width:90vw;text-align:center';document.body.appendChild(n)}n.textContent=message;n.hidden=false;clearTimeout(n._t);n._t=setTimeout(()=>n.hidden=true,3500)};
 function vxEscText(node,value){node.textContent=value??''}
@@ -1378,6 +1378,7 @@ window.renderGrid=function(){
  const grid=document.getElementById('grid'),q=(document.getElementById('search').value||'').trim().toLowerCase();
  vxApproved.filter(g=>(window.vxGetCategory()==='Все'||g.category===window.vxGetCategory())&&(!q||g.title.toLowerCase().includes(q)||g.description.toLowerCase().includes(q)))
  .forEach(g=>grid.appendChild(vxAddGameCard(g)));
+ if(grid.querySelector('.card')){const empty=[...grid.children].find(n=>n.tagName==='P'&&/Ничего не найдено/.test(n.textContent));if(empty)empty.remove()}
 };
 const vxBaseRenderChips=window.renderChips;
 window.renderChips=function(){
