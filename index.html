@@ -1249,6 +1249,11 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 </script>
 
+<script>
+window.vxGetCategory=()=>cat;
+window.vxSetCategory=value=>{cat=value;renderChips();renderGrid()};
+window.vxCleanupCurrent=()=>{if(cleanup){try{cleanup()}catch{}cleanup=null}};
+</script>
 <style>
 #vx-account-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .vx-btn{border:1px solid #7040a8;background:#1b1030;color:#f4eaff;border-radius:11px;padding:9px 12px;font-weight:700;cursor:pointer}
@@ -1273,6 +1278,7 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
   <span id="vx-user-label" hidden></span>
   <button id="vx-add-open" class="vx-btn primary">＋ Добавить игру</button>
   <button id="vx-my-open" class="vx-btn" hidden>Мои игры</button>
+  <button id="vx-logout" class="vx-btn" hidden>Выйти</button>
   <button id="vx-admin-open" class="vx-btn" hidden>Модерация</button>
 </div>
 <dialog id="vx-auth-dialog" class="vx-modal">
@@ -1321,6 +1327,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 vx$('vx-auth-open').onclick=()=>{vx$('vx-auth-error').textContent='';vxOpen('vx-auth-dialog')};
 vx$('vx-add-open').onclick=()=>{if(!vxUser){vxOpen('vx-auth-dialog');return}vx$('vx-details-form').hidden=false;vx$('vx-code-form').hidden=true;vx$('vx-submit-title').textContent='Добавить игру · 1 из 2';vx$('vx-details-form').reset();vx$('vx-game-emoji').value='🎮';vxOpen('vx-submit-dialog')};
 vx$('vx-my-open').onclick=()=>vxShowMine();
+vx$('vx-logout').onclick=()=>vxLogout();
 vx$('vx-admin-open').onclick=()=>vxShowAdmin();
 vx$('vx-auth-form').addEventListener('submit',async e=>{
  e.preventDefault();const b=e.submitter;b.disabled=true;vx$('vx-auth-error').textContent='Входим…';
@@ -1337,11 +1344,11 @@ async function vxLoadAccount(user){
  const {data,error}=await vx.from('profiles').select('nick,is_admin').eq('id',user.id).single();
  if(error)throw error;vxProfile=data;
  vx$('vx-auth-open').hidden=true;vx$('vx-user-label').hidden=false;vx$('vx-user-label').textContent='👤 '+data.nick;
- vx$('vx-my-open').hidden=false;vx$('vx-admin-open').hidden=!data.is_admin;
+ vx$('vx-my-open').hidden=false;vx$('vx-logout').hidden=false;vx$('vx-admin-open').hidden=!data.is_admin;
  await vxRefreshGames();
 }
 async function vxLogout(){
- await vx.auth.signOut();vxUser=null;vxProfile=null;vxMine=[];vx$('vx-auth-open').hidden=false;vx$('vx-user-label').hidden=true;vx$('vx-my-open').hidden=true;vx$('vx-admin-open').hidden=true;await vxRefreshGames();
+ await vx.auth.signOut();vxUser=null;vxProfile=null;vxMine=[];vx$('vx-auth-open').hidden=false;vx$('vx-user-label').hidden=true;vx$('vx-my-open').hidden=true;vx$('vx-logout').hidden=true;vx$('vx-admin-open').hidden=true;await vxRefreshGames();
 }
 async function vxRefreshGames(){
  const {data,error}=await vx.from('user_game_submissions').select('id,user_id,title,description,category,emoji,html_code,status,review_note,created_at').eq('status','approved').order('created_at',{ascending:false});
@@ -1353,6 +1360,7 @@ async function vxRefreshGames(){
  }
  if(typeof window.renderChips==='function')window.renderChips();
  if(typeof window.renderGrid==='function')window.renderGrid();
+ const hash=location.hash.slice(1);if(hash.startsWith('user-'))window.show(hash);
 }
 function vxAddGameCard(g,privateGame=false){
  const card=document.createElement('a');card.className='card';card.href='#user-'+g.id;
@@ -1368,18 +1376,18 @@ const vxBaseRenderGrid=window.renderGrid;
 window.renderGrid=function(){
  vxBaseRenderGrid();
  const grid=document.getElementById('grid'),q=(document.getElementById('search').value||'').trim().toLowerCase();
- vxApproved.filter(g=>(window.cat==='Все'||g.category===window.cat)&&(!q||g.title.toLowerCase().includes(q)||g.description.toLowerCase().includes(q)))
+ vxApproved.filter(g=>(window.vxGetCategory()==='Все'||g.category===window.vxGetCategory())&&(!q||g.title.toLowerCase().includes(q)||g.description.toLowerCase().includes(q)))
  .forEach(g=>grid.appendChild(vxAddGameCard(g)));
 };
 const vxBaseRenderChips=window.renderChips;
 window.renderChips=function(){
  vxBaseRenderChips();
  const box=document.getElementById('chips'),existing=new Set([...box.children].map(x=>x.textContent));
- [...new Set(vxApproved.map(g=>g.category))].forEach(c=>{if(existing.has(c))return;const b=document.createElement('button');b.className='chip'+(window.cat===c?' on':'');b.textContent=c;b.onclick=()=>{window.cat=c;window.renderChips();window.renderGrid()};box.appendChild(b)});
+ [...new Set(vxApproved.map(g=>g.category))].forEach(c=>{if(existing.has(c))return;const b=document.createElement('button');b.className='chip'+(window.cat===c?' on':'');b.textContent=c;b.onclick=()=>{window.vxSetCategory(c)};box.appendChild(b)});
 };
 window.vxOpenGame=(id,g)=>{
  history.replaceState(null,'','#user-'+id);
- if(window.cleanup){try{window.cleanup()}catch{}window.cleanup=null}
+ window.vxCleanupCurrent()
  document.getElementById('home').hidden=true;document.getElementById('play').hidden=false;
  document.getElementById('ptitle').textContent=g.emoji+' '+g.title;
  const stage=document.getElementById('stage');stage.innerHTML='';
@@ -1411,7 +1419,7 @@ vx$('vx-code-form').addEventListener('submit',async e=>{
  e.preventDefault();const b=vx$('vx-submit-button'),code=vx$('vx-game-code').value.trim();if(code.length<20){vxToast('Добавь полный HTML-код игры');return}
  b.disabled=true;b.textContent='Отправляем…';
  try{
-  const {error}=await vx.from('user_game_submissions').insert({user_id:vxUser.id,title:vx$('vx-game-title').value.trim(),description:vx$('vx-game-desc').value.trim(),category:vx$('vx-game-category').value.trim(),emoji:vx$('vx-game-emoji').value.trim()||'🎮',html_code:code,status:'pending'});
+  const emoji=vx$('vx-game-emoji').value.trim()||'🎮';if(!/\\p{Extended_Pictographic}/u.test(emoji)){vxToast('Выбери эмодзи для аватара игры');return}const {error}=await vx.from('user_game_submissions').insert({user_id:vxUser.id,title:vx$('vx-game-title').value.trim(),description:vx$('vx-game-desc').value.trim(),category:vx$('vx-game-category').value.trim(),emoji,html_code:code,status:'pending'});
   if(error)throw error;vxClose('vx-submit-dialog');vx$('vx-game-code').value='';await vxRefreshGames();vxToast('Игра отправлена на модерацию!');
  }catch(err){vxToast('Не удалось отправить игру: '+(err.message||'ошибка'))}
  finally{b.disabled=false;b.textContent='Отправить на проверку'}
@@ -1445,9 +1453,9 @@ function vxShowMine(){
 }
 async function vxShowAdmin(){
  if(!vxProfile?.is_admin)return;
- const {data,error}=await vx.from('user_game_submissions').select('*').eq('status','pending').order('created_at',{ascending:true});
+ const {data,error}=await vx.from('user_game_submissions').select('*').order('created_at',{ascending:false});
  if(error){vxToast('Не удалось загрузить заявки');return}
- vx$('vx-list-title').textContent='Модерация игр';vx$('vx-list-info').textContent='Проверяй HTML перед публикацией. До одобрения игру видят только автор и администраторы.';
+ vx$('vx-list-title').textContent='Модерация игр';vx$('vx-list-info').textContent='Проверяй заявки. Игры до одобрения видят только автор и администраторы; отклонённые заявки остаются доступны автору и администрации.';
  const list=vx$('vx-list');list.innerHTML='';(data||[]).forEach(g=>list.appendChild(vxBuildSubmissionItem(g,true)));
  if(!data?.length)list.textContent='Новых заявок нет.';vxOpen('vx-list-dialog');
 }
@@ -1459,7 +1467,7 @@ async function vxReview(id,status,note){
 const {data:{session}}=await vx.auth.getSession();
 if(session?.user){try{await vxLoadAccount(session.user)}catch(err){console.warn('VORTEX profile unavailable',err.message)}}
 else await vxRefreshGames();
-vx.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT')vxLogout();});
+vx.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_OUT'){vxUser=null;vxProfile=null;vxMine=[];vx$('vx-auth-open').hidden=false;vx$('vx-user-label').hidden=true;vx$('vx-my-open').hidden=true;vx$('vx-logout').hidden=true;vx$('vx-admin-open').hidden=true;vxRefreshGames();}});
 </script>
 
 </body></html>
