@@ -1419,7 +1419,7 @@ vx$('vx-code-form').addEventListener('submit',async e=>{
  e.preventDefault();const b=vx$('vx-submit-button'),code=vx$('vx-game-code').value.trim();if(code.length<20){vxToast('Добавь полный HTML-код игры');return}
  b.disabled=true;b.textContent='Отправляем…';
  try{
-  const emoji=vx$('vx-game-emoji').value.trim()||'🎮';if(!/\\p{Extended_Pictographic}/u.test(emoji)){vxToast('Выбери эмодзи для аватара игры');return}const {error}=await vx.from('user_game_submissions').insert({user_id:vxUser.id,title:vx$('vx-game-title').value.trim(),description:vx$('vx-game-desc').value.trim(),category:vx$('vx-game-category').value.trim(),emoji,html_code:code,status:'pending'});
+  const emoji=vx$('vx-game-emoji').value.trim()||'🎮';if(!/\p{Extended_Pictographic}/u.test(emoji)){vxToast('Выбери эмодзи для аватара игры');return}const {error}=await vx.from('user_game_submissions').insert({user_id:vxUser.id,title:vx$('vx-game-title').value.trim(),description:vx$('vx-game-desc').value.trim(),category:vx$('vx-game-category').value.trim(),emoji,html_code:code,status:'pending'});
   if(error)throw error;vxClose('vx-submit-dialog');vx$('vx-game-code').value='';await vxRefreshGames();vxToast('Игра отправлена на модерацию!');
  }catch(err){vxToast('Не удалось отправить игру: '+(err.message||'ошибка'))}
  finally{b.disabled=false;b.textContent='Отправить на проверку'}
